@@ -5,15 +5,18 @@ import { Report } from '../../types/report';
 
 interface ReportCardProps {
     report: Report;
+    onPress?: () => void;
 }
 
-export function ReportCard({ report }: ReportCardProps) {
+export function ReportCard({ report, onPress }: ReportCardProps) {
     const router = useRouter();
+
+    const handlePress = onPress || (() => router.push(`/report/${report.id}`));
 
     return (
         <TouchableOpacity
             className="flex-row bg-white dark:bg-slate-800 p-3 rounded-xl mb-3 shadow-sm border border-gray-100 dark:border-slate-700 items-center"
-            onPress={() => router.push(`/report/${report.id}`)}
+            onPress={handlePress}
         >
             <Image
                 source={{ uri: report.imageUri }}

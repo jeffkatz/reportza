@@ -10,7 +10,10 @@ export default function MyReportsScreen() {
     const router = useRouter();
 
     const renderItem = ({ item }: { item: Report }) => (
-        <ReportCard report={item} />
+        <ReportCard
+            report={item}
+            onPress={() => router.push({ pathname: '/(tabs)', params: { focusId: item.id } })}
+        />
     );
 
     return (

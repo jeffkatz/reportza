@@ -1,17 +1,18 @@
-import { View, Text, TouchableOpacity, Image, ScrollView, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, Image, ScrollView, TextInput, Alert, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { useState, useRef, useEffect } from 'react';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera, RefreshCw, Image as ImageIcon, Check, X } from 'lucide-react-native';
+import { RefreshCw, Image as ImageIcon, X, MapPin, CheckCircle, ArrowLeft } from 'lucide-react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { useReportStore } from '../../store/report.store';
 import { Colors } from '../../constants/colors';
+import { useColorScheme } from 'react-native';
 
 const reportSchema = z.object({
     category: z.enum(['pothole', 'streetlight', 'flooding', 'road_damage', 'other']),
@@ -23,6 +24,9 @@ type ReportFormValues = z.infer<typeof reportSchema>;
 
 export default function ReportScreen() {
     const router = useRouter();
+    const colorScheme = useColorScheme();
+    const isDark = colorScheme === 'dark';
+
     const [step, setStep] = useState<'capture' | 'details'>('capture');
     const [imageUri, setImageUri] = useState<string | null>(null);
     const [permission, requestPermission] = useCameraPermissions();
@@ -30,6 +34,7 @@ export default function ReportScreen() {
     const cameraRef = useRef<CameraView>(null);
     const [location, setLocation] = useState<Location.LocationObject | null>(null);
     const [locationLoading, setLocationLoading] = useState(false);
+
     const addReport = useReportStore((state) => state.addReport);
 
     const { control, handleSubmit, setValue, formState: { errors } } = useForm<ReportFormValues>({
@@ -52,13 +57,12 @@ export default function ReportScreen() {
         try {
             const { status } = await Location.requestForegroundPermissionsAsync();
             if (status !== 'granted') {
-                Alert.alert('Permission denied', 'Location permission is required to submit a report.');
                 return;
             }
             const loc = await Location.getCurrentPositionAsync({});
             setLocation(loc);
         } catch (error) {
-            Alert.alert('Error', 'Could not fetch location.');
+            console.log(error);
         } finally {
             setLocationLoading(false);
         }
@@ -90,7 +94,7 @@ export default function ReportScreen() {
 
     const onSubmit = (data: ReportFormValues) => {
         if (!imageUri || !location) {
-            Alert.alert('Error', 'Missing image or location');
+            Alert.alert('Missing Information', 'We need both a photo and your location to proceed.');
             return;
         }
 
@@ -107,9 +111,9 @@ export default function ReportScreen() {
         };
 
         addReport(newReport);
-        Alert.alert('Success', 'Report submitted successfully!', [
+        Alert.alert('Report Submitted', 'Thank you for being an active citizen!', [
             {
-                text: 'OK', onPress: () => {
+                text: 'Done', onPress: () => {
                     resetForm();
                     router.push('/(tabs)/my-reports');
                 }
@@ -125,77 +129,81 @@ export default function ReportScreen() {
         setValue('severity', 'medium');
     }
 
+    // Step 1: Camera Interface (Uber Style - Minimal)
     if (step === 'capture') {
-        if (!permission) {
-            // Camera permissions are still loading.
-            return <View />;
-        }
-
+        if (!permission) return <View className="flex-1 bg-black" />;
         if (!permission.granted) {
             return (
-                <View className="flex-1 justify-center items-center p-4">
-                    <Text className="text-center mb-4 text-lg">We need your permission to show the camera</Text>
-                    <PrimaryButton title="Grant Permission" onPress={requestPermission} />
+                <View className="flex-1 justify-center items-center p-6 bg-white dark:bg-black">
+                    <Text className="text-center mb-6 text-xl font-bold dark:text-white">Camera Access Needed</Text>
+                    <Text className="text-center mb-8 text-gray-500">To report issues effectively, ReportZA needs access to your camera.</Text>
+                    <PrimaryButton title="Allow Camera" onPress={requestPermission} />
                 </View>
             );
         }
 
         return (
             <View className="flex-1 bg-black">
-                <CameraView style={{ flex: 1 }} facing={cameraType} ref={cameraRef}>
-                    <SafeAreaView className="flex-1 justify-between p-6">
-                        <View className="flex-row justify-between items-center">
-                            <TouchableOpacity onPress={() => router.back()} className="p-2 bg-black/40 rounded-full">
-                                <X color="white" size={24} />
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => setCameraType(current => (current === 'back' ? 'front' : 'back'))} className="p-2 bg-black/40 rounded-full">
-                                <RefreshCw color="white" size={24} />
-                            </TouchableOpacity>
-                        </View>
-                        <View className="flex-row justify-around items-center mb-8">
-                            <TouchableOpacity onPress={pickImage} className="p-4 bg-gray-800/80 rounded-full">
-                                <ImageIcon color="white" size={28} />
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={takePicture} className="w-20 h-20 bg-white rounded-full border-4 border-gray-300 justify-center items-center mb-4" />
-                            <View className="w-14" />
-                        </View>
-                    </SafeAreaView>
-                </CameraView>
+                <CameraView style={{ flex: 1 }} facing={cameraType} ref={cameraRef} />
+                <SafeAreaView className="absolute top-0 bottom-0 left-0 right-0 justify-between p-4" pointerEvents="box-none">
+                    <View className="flex-row justify-between items-center">
+                        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 bg-black/50 rounded-full justify-center items-center">
+                            <X color="white" size={20} />
+                        </TouchableOpacity>
+                    </View>
+
+                    <View className="flex-row justify-around items-center mb-10">
+                        <TouchableOpacity onPress={pickImage} className="w-12 h-12 bg-black/50 rounded-full justify-center items-center">
+                            <ImageIcon color="white" size={20} />
+                        </TouchableOpacity>
+
+                        {/* Shutter Button */}
+                        <TouchableOpacity onPress={takePicture} className="w-20 h-20 rounded-full border-4 border-white justify-center items-center bg-white/20 active:bg-white/40">
+                            <View className="w-16 h-16 bg-white rounded-full" />
+                        </TouchableOpacity>
+
+                        <TouchableOpacity onPress={() => setCameraType(c => (c === 'back' ? 'front' : 'back'))} className="w-12 h-12 bg-black/50 rounded-full justify-center items-center">
+                            <RefreshCw color="white" size={20} />
+                        </TouchableOpacity>
+                    </View>
+                </SafeAreaView>
             </View>
         );
     }
 
+    // Step 2: Form Interface (Clean, Flat, Professional)
     return (
-        <SafeAreaView className="flex-1 bg-white dark:bg-slate-900">
-            <ScrollView className="flex-1 p-4">
-                <View className="flex-row items-center mb-6">
-                    <TouchableOpacity onPress={() => setStep('capture')} className="mr-4">
-                        <Text className="text-primary-500 font-bold">Retake</Text>
-                    </TouchableOpacity>
-                    <Text className="text-2xl font-bold dark:text-white">Report Details</Text>
-                </View>
+        <SafeAreaView className="flex-1 bg-white dark:bg-black" edges={['top']}>
+            <View className="flex-row items-center p-4 border-b border-gray-100 dark:border-gray-900">
+                <TouchableOpacity onPress={() => setStep('capture')} className="p-2 -ml-2">
+                    <ArrowLeft color={isDark ? "white" : "black"} size={24} />
+                </TouchableOpacity>
+                <Text className="text-xl font-bold ml-2 dark:text-white">Report Issue</Text>
+            </View>
 
-                {imageUri && (
-                    <Image source={{ uri: imageUri }} className="w-full h-48 rounded-xl mb-6 bg-gray-200" resizeMode="cover" />
-                )}
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1">
+                <ScrollView className="flex-1 p-4" showsVerticalScrollIndicator={false}>
 
-                <View className="mb-6">
-                    <Text className="text-lg font-semibold mb-2 dark:text-white">Location</Text>
-                    {locationLoading ? (
-                        <ActivityIndicator />
-                    ) : location ? (
-                        <View className="flex-row items-center bg-green-50 p-3 rounded-lg border border-green-200">
-                            <Check color="green" size={20} />
-                            <Text className="ml-2 text-green-700">Location detected</Text>
+                    {/* Location Status Card */}
+                    <View className="flex-row items-center bg-gray-50 dark:bg-zinc-900 p-4 rounded-xl mb-6">
+                        <View className={`w-10 h-10 rounded-full justify-center items-center mr-3 ${location ? 'bg-black dark:bg-white' : 'bg-gray-200'}`}>
+                            {locationLoading ? <ActivityIndicator color={isDark ? "black" : "white"} /> : <MapPin size={20} color={location ? (isDark ? 'black' : 'white') : 'gray'} />}
                         </View>
-                    ) : (
-                        <Text className="text-red-500">Could not detect location</Text>
-                    )}
-                </View>
+                        <View className="flex-1">
+                            <Text className="font-bold text-base dark:text-white">
+                                {location ? "Location Detected" : locationLoading ? "Locating..." : "Location Unavailable"}
+                            </Text>
+                            <Text className="text-xs text-gray-500">
+                                {location ? `${location.coords.latitude.toFixed(4)}, ${location.coords.longitude.toFixed(4)}` : "Ensure GPS is enabled"}
+                            </Text>
+                        </View>
+                        {imageUri && (
+                            <Image source={{ uri: imageUri }} className="w-12 h-12 rounded-lg ml-2" />
+                        )}
+                    </View>
 
-                <View className="mb-6">
-                    <Text className="text-lg font-semibold mb-2 dark:text-white">Category</Text>
-                    <View className="flex-row flex-wrap gap-2">
+                    <Text className="text-sm font-bold text-gray-500 uppercase mb-3 ml-1">What's the issue?</Text>
+                    <View className="flex-row flex-wrap gap-3 mb-8">
                         {['pothole', 'streetlight', 'flooding', 'road_damage', 'other'].map((cat) => (
                             <Controller
                                 key={cat}
@@ -204,21 +212,19 @@ export default function ReportScreen() {
                                 render={({ field: { onChange, value } }) => (
                                     <TouchableOpacity
                                         onPress={() => onChange(cat)}
-                                        className={`px-4 py-2 rounded-full border ${value === cat ? 'bg-primary-500 border-primary-500' : 'bg-transparent border-gray-300'}`}
+                                        className={`px-5 py-3 rounded-full border ${value === cat ? 'bg-black dark:bg-white border-black dark:border-white' : 'bg-transparent border-gray-200 dark:border-zinc-800'}`}
                                     >
-                                        <Text className={value === cat ? 'text-white' : 'text-gray-700 dark:text-gray-300'}>
-                                            {cat.charAt(0).toUpperCase() + cat.slice(1).replace('_', ' ')}
+                                        <Text className={`font-semibold capitalize ${value === cat ? 'text-white dark:text-black' : 'text-gray-700 dark:text-gray-300'}`}>
+                                            {cat.replace('_', ' ')}
                                         </Text>
                                     </TouchableOpacity>
                                 )}
                             />
                         ))}
                     </View>
-                </View>
 
-                <View className="mb-6">
-                    <Text className="text-lg font-semibold mb-2 dark:text-white">Severity</Text>
-                    <View className="flex-row gap-2">
+                    <Text className="text-sm font-bold text-gray-500 uppercase mb-3 ml-1">Severity Level</Text>
+                    <View className="flex-row gap-3 mb-8">
                         {['low', 'medium', 'high'].map((sev) => (
                             <Controller
                                 key={sev}
@@ -227,40 +233,39 @@ export default function ReportScreen() {
                                 render={({ field: { onChange, value } }) => (
                                     <TouchableOpacity
                                         onPress={() => onChange(sev)}
-                                        className={`flex-1 py-3 rounded-lg border items-center ${value === sev ? 'bg-primary-500 border-primary-500' : 'bg-transparent border-gray-300'}`}
+                                        className={`flex-1 py-4 rounded-xl border items-center justify-center ${value === sev ? 'bg-black dark:bg-white border-black dark:border-white' : 'bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800'}`}
                                     >
-                                        <Text className={value === sev ? 'text-white font-bold' : 'text-gray-700 dark:text-gray-300'}>
-                                            {sev.toUpperCase()}
+                                        <Text className={`font-bold uppercase ${value === sev ? 'text-white dark:text-black' : 'text-gray-900 dark:text-gray-300'}`}>
+                                            {sev}
                                         </Text>
                                     </TouchableOpacity>
                                 )}
                             />
                         ))}
                     </View>
-                </View>
 
-                <View className="mb-8">
-                    <Text className="text-lg font-semibold mb-2 dark:text-white">Description</Text>
+                    <Text className="text-sm font-bold text-gray-500 uppercase mb-3 ml-1">Additional Details</Text>
                     <Controller
                         control={control}
                         name="description"
                         render={({ field: { onChange, onBlur, value } }) => (
                             <TextInput
-                                className="border border-gray-300 rounded-lg p-3 min-h-[100px] text-base dark:text-white bg-gray-50 dark:bg-slate-800"
+                                className="bg-gray-50 dark:bg-zinc-900 rounded-xl p-4 min-h-[120px] text-base dark:text-white"
                                 onBlur={onBlur}
                                 onChangeText={onChange}
                                 value={value}
-                                placeholder="Describe the issue..."
+                                placeholder="Add helpful context (e.g. 'Deep hole near the stop sign')"
                                 placeholderTextColor="#9CA3AF"
                                 multiline
+                                textAlignVertical="top"
                             />
                         )}
                     />
+                </ScrollView>
+                <View className="p-4 border-t border-gray-100 dark:border-gray-900">
+                    <PrimaryButton title="Submit Report" onPress={handleSubmit(onSubmit)} className="bg-black dark:bg-white" />
                 </View>
-
-                <PrimaryButton title="Submit Report" onPress={handleSubmit(onSubmit)} className="mb-10" />
-
-            </ScrollView>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }

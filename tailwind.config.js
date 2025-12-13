@@ -7,14 +7,20 @@ module.exports = {
     extend: {
       colors: {
         primary: {
-          500: '#6200EE', // Light mode primary
-          900: '#23036A',
+          DEFAULT: '#000000',
+          500: '#000000', // Black as primary
+          900: '#212121',
         },
-        secondary: {
-          400: '#FFD700',
+        accent: {
+          DEFAULT: '#6200EE',
+          500: '#6200EE',
         },
-        success: '#28a745',
-        error: '#dc3545',
+        surface: {
+          DEFAULT: '#F6F6F6',
+          dark: '#121212',
+        },
+        success: '#05944F',
+        error: '#D32F2F',
       },
     },
   },

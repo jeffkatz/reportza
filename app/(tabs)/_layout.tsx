@@ -1,58 +1,61 @@
-import { Tabs } from 'expo-router';
+import { MaterialTopTabs } from '../../components/navigation/MaterialTopTabs';
 import { MapPin, PlusCircle, List, User } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { useColorScheme } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
     const colorScheme = useColorScheme();
     const colors = Colors[colorScheme ?? 'light'];
+    const insets = useSafeAreaInsets();
 
     return (
-        <Tabs
+        <MaterialTopTabs
             screenOptions={{
-                headerShown: false,
-                tabBarActiveTintColor: colors.tint,
+                tabBarActiveTintColor: colors.tabIconSelected,
+                tabBarInactiveTintColor: colors.tabIconDefault,
+                tabBarIndicatorStyle: { backgroundColor: colors.accent, height: 3 },
+                tabBarLabelStyle: { fontSize: 10, fontWeight: 'bold', textTransform: 'capitalize' },
                 tabBarStyle: {
                     backgroundColor: colors.background,
-                    borderTopColor: colors.border,
-                    height: 60,
-                    paddingBottom: 8,
-                    paddingTop: 8,
+                    paddingTop: insets.top,
+                    elevation: 0,
+                    shadowOpacity: 0,
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.border
                 },
-                tabBarLabelStyle: {
-                    fontSize: 12,
-                    fontWeight: '600',
-                }
+                tabBarShowIcon: true,
+                swipeEnabled: false, // Disable swipe to avoid conflict with map
             }}
         >
-            <Tabs.Screen
+            <MaterialTopTabs.Screen
                 name="index"
                 options={{
                     title: 'Map',
-                    tabBarIcon: ({ color }) => <MapPin color={color} size={24} />,
+                    tabBarIcon: ({ color }) => <MapPin color={color} size={20} />,
                 }}
             />
-            <Tabs.Screen
+            <MaterialTopTabs.Screen
                 name="report"
                 options={{
                     title: 'Report',
-                    tabBarIcon: ({ color }) => <PlusCircle color={color} size={28} />,
+                    tabBarIcon: ({ color }) => <PlusCircle color={color} size={20} />,
                 }}
             />
-            <Tabs.Screen
+            <MaterialTopTabs.Screen
                 name="my-reports"
                 options={{
-                    title: 'My Reports',
-                    tabBarIcon: ({ color }) => <List color={color} size={24} />,
+                    title: 'History',
+                    tabBarIcon: ({ color }) => <List color={color} size={20} />,
                 }}
             />
-            <Tabs.Screen
+            <MaterialTopTabs.Screen
                 name="profile"
                 options={{
                     title: 'Profile',
-                    tabBarIcon: ({ color }) => <User color={color} size={24} />,
+                    tabBarIcon: ({ color }) => <User color={color} size={20} />,
                 }}
             />
-        </Tabs>
+        </MaterialTopTabs>
     );
 }
